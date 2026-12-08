@@ -1,6 +1,10 @@
 import { z } from "zod";
 
 export const agentsInsertSchema = z.object({
-  instructions: z.string().min(1, { message: "Instructions field required" }),
-  name: z.string().min(1, { message: "Name field required" }),
+  name: z.string().min(1, { message: "Name is required" }),
+  instructions: z.string().min(1, { message: "Instructions are required" }),
+});
+
+export const agentsUpdateSchema = agentsInsertSchema.extend({
+  id: z.string().min(1, { message: "Id is required" }),
 });

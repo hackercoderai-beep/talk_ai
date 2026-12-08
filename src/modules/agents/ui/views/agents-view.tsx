@@ -23,7 +23,7 @@ export function AgentView() {
   const { data } = useSuspenseQuery(
     trpc.agents.getMany.queryOptions({
       ...filters,
-    })
+    }),
   );
   const handleAgentClick = useCallback(
     (agent: AgentType) => {
@@ -32,16 +32,16 @@ export function AgentView() {
         {
           gcTime: AGENT_DETAIL_GC_TIME,
           staleTime: AGENT_DETAIL_STALE_TIME,
-        }
+        },
       );
       queryClient.setQueryData(agentQueryOptions.queryKey, agent);
       router.push(`/dashboard/agents/${agent.id}`);
     },
-    [queryClient, router, trpc]
+    [queryClient, router, trpc],
   );
   const handlePageChange = useCallback(
     (page: number) => setFilters({ page }),
-    [setFilters]
+    [setFilters],
   );
 
   return (

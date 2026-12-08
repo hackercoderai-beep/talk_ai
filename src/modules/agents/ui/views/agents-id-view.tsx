@@ -9,6 +9,7 @@ import { ErrorBoundary, type FallbackProps } from "react-error-boundary";
 import AgentNotFound from "@/app/dashboard/(quick-actions)/agents/[agentId]/not-found";
 import { ErrorView } from "@/components/helpers/error-view";
 import { LoadingView } from "@/components/helpers/loading-view";
+import { handleTRPCError } from "@/lib/utils";
 
 type Props = {
   agentId: string;
@@ -25,29 +26,16 @@ const ClientOnlyAgentQuery = dynamic(
   }
 );
 
-/** Present a recovery path for transient failures and redirect unauthorized users back to sign in. */
 function AgentDetailErrorFallback({
   error,
   resetErrorBoundary,
 }: FallbackProps) {
   const router = useRouter();
+
   const errorCode = (() => {
     if (error instanceof TRPCClientError) {
-      return error.data?.code;
-    }
-
-    const errorRecord = error as { data?: { code?: string } } | undefined;
-
-    if (
-      errorRecord &&
-      typeof errorRecord === "object" &&
-      "data" in errorRecord &&
-      errorRecord.data &&
-      typeof errorRecord.data === "object" &&
-      "code" in errorRecord.data &&
-      typeof errorRecord.data.code === "string"
-    ) {
-      return errorRecord.data.code;
+      const result = handleTRPCError(error);
+      return result.errorCode;
     }
   })();
 

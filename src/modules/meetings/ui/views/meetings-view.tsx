@@ -7,13 +7,12 @@ import { useTRPC } from "@/trpc/client";
 
 export function MeetingsView() {
   const trpc = useTRPC();
-  const { data } = useSuspenseQuery(trpc.meetings.getMany.queryOptions({}));
+  // const { data } = useSuspenseQuery(trpc.meetings.getMany.queryOptions({}));
   return (
     <div className="w-full min-w-0 max-w-full space-y-10 p-6">
-      <p className="font-semibold text-xl">Meetings List</p>
-      <pre className="max-w-full overflow-x-auto">
-        {JSON.stringify(data?.items, null, 2)}
-      </pre>
+      <p className="max-w-full overflow-x-auto text-xs text-muted-foreground">
+        Data table goes here
+      </p>
     </div>
   );
 }

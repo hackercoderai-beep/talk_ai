@@ -1,5 +1,3 @@
-// import { TRPCError } from "@trpc/server";
-
 import { TRPCError } from "@trpc/server";
 import { and, count, desc, eq, getTableColumns, ilike } from "drizzle-orm";
 import { z } from "zod";
@@ -12,6 +10,7 @@ import {
 import { meetings } from "@/db/schema";
 import { db } from "@/lib/db";
 import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
+import { meetingsInsertSchema } from "@/modules/meetings/schemas";
 
 export const meetingsRouter = createTRPCRouter({
   getMany: protectedProcedure
@@ -24,7 +23,7 @@ export const meetingsRouter = createTRPCRouter({
           .max(MAX_PAGE_SIZE)
           .default(DEFAULT_PAGE_SIZE),
         search: z.string().nullish(),
-      })
+      }),
     )
     .query(async ({ ctx, input }) => {
       const { search, page, pageSize } = input;
@@ -37,8 +36,8 @@ export const meetingsRouter = createTRPCRouter({
         .where(
           and(
             eq(meetings.userId, ctx.auth.user.id),
-            search ? ilike(meetings.name, `%${search}%`) : undefined
-          )
+            search ? ilike(meetings.name, `%${search}%`) : undefined,
+          ),
         )
         .orderBy(desc(meetings.createdAt), desc(meetings.id))
         .limit(pageSize)
@@ -50,8 +49,8 @@ export const meetingsRouter = createTRPCRouter({
         .where(
           and(
             eq(meetings.userId, ctx.auth.user.id),
-            search ? ilike(meetings.name, `%${search}%`) : undefined
-          )
+            search ? ilike(meetings.name, `%${search}%`) : undefined,
+          ),
         );
 
       const totalPages = Math.ceil(totalEntriesCount.count / pageSize);
@@ -67,7 +66,7 @@ export const meetingsRouter = createTRPCRouter({
     .input(
       z.object({
         id: z.string(),
-      })
+      }),
     )
     /** Return a single meeting only for the signed-in user, or raise a not-found error when it is missing. */
     .query(async ({ ctx, input }) => {
@@ -77,7 +76,7 @@ export const meetingsRouter = createTRPCRouter({
         })
         .from(meetings)
         .where(
-          and(eq(meetings.id, input.id), eq(meetings.userId, ctx.auth.user.id))
+          and(eq(meetings.id, input.id), eq(meetings.userId, ctx.auth.user.id)),
         );
 
       if (!existingMeeting) {
@@ -88,5 +87,21 @@ export const meetingsRouter = createTRPCRouter({
       }
 
       return existingMeeting;
+    }),
+
+  create: protectedProcedure
+    .input(meetingsInsertSchema)
+    .mutation(async ({ input, ctx }) => {
+      const [createdMeeting] = await db
+        .insert(meetings)
+        .values({
+          ...input,
+          userId: ctx.auth.user.id,
+        })
+        .returning();
+
+      // TODO: Create Stream Call, Upstream Stream Users
+
+      return createdMeeting;
     }),
 });

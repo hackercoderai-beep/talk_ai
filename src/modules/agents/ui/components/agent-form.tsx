@@ -21,6 +21,7 @@ import type { AgentType } from "@/modules/agents/types";
 import { useTRPC } from "@/trpc/client";
 import { useRouter } from "next/navigation";
 import { toast } from "@/components/ui/toast";
+import { handleTRPCError } from "@/lib/utils";
 
 type Props = {
   onSuccess?: () => void;
@@ -66,13 +67,17 @@ export function AgentForm(props: Props) {
         props.onSuccess?.();
       },
       onError: (error) => {
+        const result = handleTRPCError(error, {
+          onDevelopment: console.error,
+        });
+
         toast.add({
           type: "error",
-          description: error.message,
+          description: result.userMessage,
           priority: "high",
         });
 
-        if (error.data?.code === "FORBIDDEN") {
+        if (result.shouldRedirectToUpgrade) {
           router.push("/upgrade");
         }
       },
@@ -229,10 +234,12 @@ export function AgentForm(props: Props) {
                   <div className="flex items-center gap-2 font-medium">
                     <BotIcon aria-hidden="true" className="size-4" />
                     {isEdit
-                      ? "We couldn’t update your agent"
-                      : "We couldn’t create your agent"}
+                      ? "We couldn't update your agent"
+                      : "We couldn't create your agent"}
                   </div>
-                  {createAgent.error.message}
+                  <p className="text-xs opacity-80 mt-1">
+                    Please try again or contact support if the problem persists.
+                  </p>
                 </div>
               ) : null}
               <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">

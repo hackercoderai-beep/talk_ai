@@ -8,6 +8,7 @@ import {
   MeetingsView,
 } from "@/modules/meetings/ui/views/meetings-view";
 import { getQueryClient, trpc } from "@/trpc/server";
+import { MeetingsListHeader } from "@/modules/meetings/ui/components/meetings-list-header";
 
 async function MeetingsPageContent() {
   await connection();
@@ -16,13 +17,16 @@ async function MeetingsPageContent() {
   void queryClient.prefetchQuery(trpc.meetings.getMany.queryOptions({}));
 
   return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
-      <Suspense fallback={<MeetingsLoadingView />}>
-        <ErrorBoundary fallback={<MeetingsErrorView />}>
-          <MeetingsView />
-        </ErrorBoundary>
-      </Suspense>
-    </HydrationBoundary>
+    <>
+      <MeetingsListHeader />
+      <HydrationBoundary state={dehydrate(queryClient)}>
+        <Suspense fallback={<MeetingsLoadingView />}>
+          <ErrorBoundary fallback={<MeetingsErrorView />}>
+            <MeetingsView />
+          </ErrorBoundary>
+        </Suspense>
+      </HydrationBoundary>
+    </>
   );
 }
 
