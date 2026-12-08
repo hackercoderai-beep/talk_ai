@@ -42,7 +42,7 @@ export function useConfirm({
     return (
       <ResponsiveDialog
         description={description}
-        onOpenChange={handleClose}
+        onOpenChange={handleCancel}
         open={promise !== null}
         title={title}
       >

@@ -1,7 +1,4 @@
-import {
-  isTRPCClientError,
-  type TRPCClientErrorLike,
-} from "@trpc/client";
+import { isTRPCClientError, type TRPCClientErrorLike } from "@trpc/client";
 
 export { cn } from "cn";
 
@@ -15,17 +12,21 @@ export interface TRPCErrorHandlerResult {
 
 export function handleTRPCError(
   error: TRPCClientErrorLike<any>,
-  options?: { onDevelopment?: (err: any) => void },
+  options?: { onDevelopment?: (err: any) => void }
 ): TRPCErrorHandlerResult {
   if (process.env.NODE_ENV === "development") {
     options?.onDevelopment?.(error);
   }
 
   const errorCode = error.data?.code;
+  const userMessage =
+    errorCode === "BAD_REQUEST" || errorCode === "FORBIDDEN"
+      ? error.message
+      : "Something went wrong. Please try again.";
 
   return {
     errorCode,
-    userMessage: "Something went wrong. Please try again.",
+    userMessage,
     shouldRedirectToSignIn: errorCode === "UNAUTHORIZED",
     shouldRedirectToUpgrade: errorCode === "FORBIDDEN",
     shouldShow404: errorCode === "NOT_FOUND",
@@ -33,7 +34,7 @@ export function handleTRPCError(
 }
 
 export function getTRPCErrorResult(
-  error: unknown,
+  error: unknown
 ): TRPCErrorHandlerResult | undefined {
   if (!isTRPCClientError(error)) {
     return undefined;

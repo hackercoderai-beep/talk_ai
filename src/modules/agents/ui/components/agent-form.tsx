@@ -3,6 +3,7 @@
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { BotIcon, SparklesIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { type FormEvent, useCallback } from "react";
 import { GeneratedAvatar } from "@/components/generated-avatar";
 import { Badge } from "@/components/ui/badge";
@@ -16,12 +17,11 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { toast } from "@/components/ui/toast";
+import { handleTRPCError } from "@/lib/utils";
 import { agentsInsertSchema } from "@/modules/agents/schemas";
 import type { AgentType } from "@/modules/agents/types";
 import { useTRPC } from "@/trpc/client";
-import { useRouter } from "next/navigation";
-import { toast } from "@/components/ui/toast";
-import { handleTRPCError } from "@/lib/utils";
 
 type Props = {
   onSuccess?: () => void;
@@ -52,36 +52,45 @@ export function AgentForm(props: Props) {
 
   const isEdit = !!initialValues?.id;
 
+  const handleSuccess = async () => {
+    await queryClient.invalidateQueries(trpc.agents.getMany.queryOptions({}));
+
+    if (initialValues?.id) {
+      await queryClient.invalidateQueries(
+        trpc.agents.getOne.queryOptions({ id: initialValues.id })
+      );
+    }
+    props.onSuccess?.();
+  };
+
+  const handleError = (error: Parameters<typeof handleTRPCError>[0]) => {
+    const result = handleTRPCError(error, {
+      onDevelopment: console.error,
+    });
+
+    toast.add({
+      description: result.userMessage,
+      priority: "high",
+      type: "error",
+    });
+
+    if (result.shouldRedirectToUpgrade) {
+      router.push("/upgrade");
+    }
+  };
+
   const createAgent = useMutation(
     trpc.agents.create.mutationOptions({
-      onSuccess: async () => {
-        await queryClient.invalidateQueries(
-          trpc.agents.getMany.queryOptions({}),
-        );
+      onError: handleError,
+      onSuccess: handleSuccess,
+    })
+  );
 
-        if (initialValues?.id) {
-          await queryClient.invalidateQueries(
-            trpc.agents.getOne.queryOptions({ id: initialValues.id }),
-          );
-        }
-        props.onSuccess?.();
-      },
-      onError: (error) => {
-        const result = handleTRPCError(error, {
-          onDevelopment: console.error,
-        });
-
-        toast.add({
-          type: "error",
-          description: result.userMessage,
-          priority: "high",
-        });
-
-        if (result.shouldRedirectToUpgrade) {
-          router.push("/upgrade");
-        }
-      },
-    }),
+  const updateAgent = useMutation(
+    trpc.agents.update.mutationOptions({
+      onError: handleError,
+      onSuccess: handleSuccess,
+    })
   );
 
   const form = useForm({
@@ -90,7 +99,8 @@ export function AgentForm(props: Props) {
       name: initialValues?.name ?? "",
     },
     onSubmit: async ({ value }) => {
-      if (isEdit) {
+      if (isEdit && initialValues?.id) {
+        await updateAgent.mutateAsync({ ...value, id: initialValues.id });
         return;
       }
 
@@ -107,13 +117,19 @@ export function AgentForm(props: Props) {
       event.stopPropagation();
       await form.handleSubmit();
     },
-    [form],
+    [form]
   );
+  const agentError = updateAgent.error ?? createAgent.error;
+  const agentErrorMessage = agentError
+    ? handleTRPCError(agentError).userMessage
+    : null;
+
   return (
     <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
       <form.Subscribe selector={selectSubmitButtonState}>
         {([canSubmit, isSubmitting]) => {
-          const isPending = createAgent.isPending || isSubmitting;
+          const isPending =
+            createAgent.isPending || updateAgent.isPending || isSubmitting;
 
           return (
             <>
@@ -172,10 +188,10 @@ export function AgentForm(props: Props) {
                               .map((error) =>
                                 typeof error === "string"
                                   ? error
-                                  : error?.message,
+                                  : error?.message
                               )
                               .filter((message): message is string =>
-                                Boolean(message),
+                                Boolean(message)
                               )
                               .join(", ")}
                           </FieldError>
@@ -212,12 +228,10 @@ export function AgentForm(props: Props) {
                         <FieldError role="alert">
                           {field.state.meta.errors
                             .map((error) =>
-                              typeof error === "string"
-                                ? error
-                                : error?.message,
+                              typeof error === "string" ? error : error?.message
                             )
                             .filter((message): message is string =>
-                              Boolean(message),
+                              Boolean(message)
                             )
                             .join(", ")}
                         </FieldError>
@@ -226,7 +240,7 @@ export function AgentForm(props: Props) {
                   )}
                 </form.Field>
               </FieldGroup>
-              {createAgent.error ? (
+              {agentErrorMessage ? (
                 <div
                   className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-destructive text-sm"
                   role="alert"
@@ -237,9 +251,7 @@ export function AgentForm(props: Props) {
                       ? "We couldn't update your agent"
                       : "We couldn't create your agent"}
                   </div>
-                  <p className="text-xs opacity-80 mt-1">
-                    Please try again or contact support if the problem persists.
-                  </p>
+                  <p className="mt-1 text-xs opacity-80">{agentErrorMessage}</p>
                 </div>
               ) : null}
               <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">

@@ -38,7 +38,7 @@ export const session = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
   },
-  (table) => [index("session_userId_idx").on(table.userId)],
+  (table) => [index("session_userId_idx").on(table.userId)]
 );
 
 export const account = pgTable(
@@ -63,7 +63,7 @@ export const account = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
   },
-  (table) => [index("account_userId_idx").on(table.userId)],
+  (table) => [index("account_userId_idx").on(table.userId)]
 );
 
 export const verification = pgTable(
@@ -79,7 +79,7 @@ export const verification = pgTable(
       .notNull(),
     value: text("value").notNull(),
   },
-  (table) => [index("verification_identifier_idx").on(table.identifier)],
+  (table) => [index("verification_identifier_idx").on(table.identifier)]
 );
 
 export const agents = pgTable("agents", {
@@ -89,7 +89,10 @@ export const agents = pgTable("agents", {
     .$default(() => nanoid()),
   instructions: text("instructions").notNull(),
   name: text("name").notNull(),
-  updatedAt: timestamp("update_at").notNull().defaultNow(),
+  updatedAt: timestamp("update_at")
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => /* @__PURE__ */ new Date()),
   userId: text("user_id")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),

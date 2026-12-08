@@ -6,6 +6,7 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
+import { useCallback } from "react";
 import { GeneratedAvatar } from "@/components/generated-avatar";
 import { toast } from "@/components/ui/toast";
 import { useConfirm } from "@/hooks/use-confirm";
@@ -63,7 +64,7 @@ export function AgentDetailQueryView(props: Props) {
     title: "Are you sure?",
   });
 
-  async function handleRemoveAgent() {
+  const handleRemoveAgent = useCallback(async () => {
     const confirmed = await confirmRemoveAgent();
 
     if (!confirmed) {
@@ -71,7 +72,7 @@ export function AgentDetailQueryView(props: Props) {
     }
 
     await removeAgent.mutateAsync({ id: props.agentId });
-  }
+  }, [confirmRemoveAgent, props.agentId, removeAgent]);
 
   return (
     <>
@@ -81,9 +82,6 @@ export function AgentDetailQueryView(props: Props) {
           agentId={props.agentId}
           agentName={agent.name}
           onDelete={handleRemoveAgent}
-          onEdit={() => {
-            console.log("Edit agent", props.agentId);
-          }}
         />
         <div className="rounded-lg border bg-background">
           <div className="col-span-5 flex flex-col gap-y-5 px-4 py-5">

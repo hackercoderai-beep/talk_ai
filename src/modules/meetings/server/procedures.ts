@@ -7,23 +7,52 @@ import {
   MAX_PAGE_SIZE,
   MIN_PAGE_SIZE,
 } from "@/constants";
-import { meetings } from "@/db/schema";
+import { agents, meetings } from "@/db/schema";
 import { db } from "@/lib/db";
-import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 import { meetingsInsertSchema } from "@/modules/meetings/schemas";
+import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 
 export const meetingsRouter = createTRPCRouter({
+  create: protectedProcedure
+    .input(meetingsInsertSchema)
+    .mutation(async ({ input, ctx }) => {
+      const [agent] = await db
+        .select({ id: agents.id })
+        .from(agents)
+        .where(
+          and(eq(agents.id, input.agentId), eq(agents.userId, ctx.auth.user.id))
+        );
+
+      if (!agent) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Agent not found",
+        });
+      }
+
+      const [createdMeeting] = await db
+        .insert(meetings)
+        .values({
+          ...input,
+          userId: ctx.auth.user.id,
+        })
+        .returning();
+
+      // TODO: Create Stream Call, Upstream Stream Users
+
+      return createdMeeting;
+    }),
   getMany: protectedProcedure
     .input(
       z.object({
-        page: z.number().default(DEFAULT_PAGE),
+        page: z.number().int().min(1).default(DEFAULT_PAGE),
         pageSize: z
           .number()
           .min(MIN_PAGE_SIZE)
           .max(MAX_PAGE_SIZE)
           .default(DEFAULT_PAGE_SIZE),
         search: z.string().nullish(),
-      }),
+      })
     )
     .query(async ({ ctx, input }) => {
       const { search, page, pageSize } = input;
@@ -36,8 +65,8 @@ export const meetingsRouter = createTRPCRouter({
         .where(
           and(
             eq(meetings.userId, ctx.auth.user.id),
-            search ? ilike(meetings.name, `%${search}%`) : undefined,
-          ),
+            search ? ilike(meetings.name, `%${search}%`) : undefined
+          )
         )
         .orderBy(desc(meetings.createdAt), desc(meetings.id))
         .limit(pageSize)
@@ -49,8 +78,8 @@ export const meetingsRouter = createTRPCRouter({
         .where(
           and(
             eq(meetings.userId, ctx.auth.user.id),
-            search ? ilike(meetings.name, `%${search}%`) : undefined,
-          ),
+            search ? ilike(meetings.name, `%${search}%`) : undefined
+          )
         );
 
       const totalPages = Math.ceil(totalEntriesCount.count / pageSize);
@@ -66,7 +95,7 @@ export const meetingsRouter = createTRPCRouter({
     .input(
       z.object({
         id: z.string(),
-      }),
+      })
     )
     /** Return a single meeting only for the signed-in user, or raise a not-found error when it is missing. */
     .query(async ({ ctx, input }) => {
@@ -76,7 +105,7 @@ export const meetingsRouter = createTRPCRouter({
         })
         .from(meetings)
         .where(
-          and(eq(meetings.id, input.id), eq(meetings.userId, ctx.auth.user.id)),
+          and(eq(meetings.id, input.id), eq(meetings.userId, ctx.auth.user.id))
         );
 
       if (!existingMeeting) {
@@ -87,21 +116,5 @@ export const meetingsRouter = createTRPCRouter({
       }
 
       return existingMeeting;
-    }),
-
-  create: protectedProcedure
-    .input(meetingsInsertSchema)
-    .mutation(async ({ input, ctx }) => {
-      const [createdMeeting] = await db
-        .insert(meetings)
-        .values({
-          ...input,
-          userId: ctx.auth.user.id,
-        })
-        .returning();
-
-      // TODO: Create Stream Call, Upstream Stream Users
-
-      return createdMeeting;
     }),
 });

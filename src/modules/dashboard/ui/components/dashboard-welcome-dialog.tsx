@@ -88,7 +88,7 @@ export function DashboardWelcomeDialog({
           </Button>
         </DialogFooter>
         <p className="-my-3 mt-1 text-center text-[10px] text-muted-foreground">
-          Gif vifroma{" "}
+          GIF via{" "}
           <a
             className="underline underline-offset-2 hover:text-foreground"
             href="https://giphy.com/gifs/party-the-office-hard-l0MYt5jPR6QX5pnqM"

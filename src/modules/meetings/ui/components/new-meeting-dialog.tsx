@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
-// import { MeetingForm } from "@/modules/meetings/ui/components/meeting-form";
+import { MeetingForm } from "@/modules/meetings/ui/components/meeting-form";
 
 type Props = {
   open: boolean;
@@ -12,7 +12,7 @@ type Props = {
 export function NewMeetingDialog(props: Props) {
   const handleClose = useCallback(
     () => props.onOpenChange(false),
-    [props.onOpenChange],
+    [props.onOpenChange]
   );
 
   return (
@@ -22,7 +22,7 @@ export function NewMeetingDialog(props: Props) {
       open={props.open}
       title="Create a meeting"
     >
-      Meeting Form
+      <MeetingForm onCancel={handleClose} onSuccess={handleClose} />
     </ResponsiveDialog>
   );
 }
