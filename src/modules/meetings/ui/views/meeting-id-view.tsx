@@ -10,9 +10,7 @@ import {
 } from "@/components/ui/card";
 import { caller } from "@/trpc/server";
 
-type Props = {
-  params: Promise<{ meetingId: string }>;
-};
+type Props = { params: Promise<{ meetingId: string }> };
 
 async function getMeeting(meetingId: string) {
   try {
@@ -21,7 +19,6 @@ async function getMeeting(meetingId: string) {
     if (error instanceof TRPCError && error.code === "NOT_FOUND") {
       notFound();
     }
-
     throw error;
   }
 }
@@ -29,7 +26,6 @@ async function getMeeting(meetingId: string) {
 export async function MeetingPageContent({ params }: Props) {
   const { meetingId } = await params;
   const meeting = await getMeeting(meetingId);
-
   return (
     <div className="p-6">
       <Card>

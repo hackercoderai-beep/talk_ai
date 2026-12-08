@@ -17,7 +17,6 @@ import { useTRPC } from "@/trpc/client";
 export function MeetingsView() {
   const trpc = useTRPC();
   const { data } = useSuspenseQuery(trpc.meetings.getMany.queryOptions({}));
-
   return (
     <div className="grid gap-4 p-6 md:grid-cols-2 xl:grid-cols-3">
       {data.items.map((meeting) => (
@@ -50,7 +49,6 @@ export function MeetingsView() {
 export function MeetingsLoadingView() {
   return <LoadingView />;
 }
-
 export function MeetingsErrorView() {
   return (
     <ErrorView

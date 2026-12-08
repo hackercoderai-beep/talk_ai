@@ -19,7 +19,7 @@ async function AgentsPageContent(props: Props) {
   await queryClient.prefetchQuery(
     trpc.agents.getMany.queryOptions({
       ...filters,
-    }),
+    })
   );
 
   return (

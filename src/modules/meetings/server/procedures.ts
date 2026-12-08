@@ -22,24 +22,14 @@ export const meetingsRouter = createTRPCRouter({
         .where(
           and(eq(agents.id, input.agentId), eq(agents.userId, ctx.auth.user.id))
         );
-
       if (!agent) {
-        throw new TRPCError({
-          code: "NOT_FOUND",
-          message: "Agent not found",
-        });
+        throw new TRPCError({ code: "NOT_FOUND", message: "Agent not found" });
       }
-
       const [createdMeeting] = await db
         .insert(meetings)
-        .values({
-          ...input,
-          userId: ctx.auth.user.id,
-        })
+        .values({ ...input, userId: ctx.auth.user.id })
         .returning();
-
       // TODO: Create Stream Call, Upstream Stream Users
-
       return createdMeeting;
     }),
   getMany: protectedProcedure
@@ -56,65 +46,42 @@ export const meetingsRouter = createTRPCRouter({
     )
     .query(async ({ ctx, input }) => {
       const { search, page, pageSize } = input;
-
+      const where = and(
+        eq(meetings.userId, ctx.auth.user.id),
+        search ? ilike(meetings.name, `%${search}%`) : undefined
+      );
       const data = await db
-        .select({
-          ...getTableColumns(meetings),
-        })
+        .select({ ...getTableColumns(meetings) })
         .from(meetings)
-        .where(
-          and(
-            eq(meetings.userId, ctx.auth.user.id),
-            search ? ilike(meetings.name, `%${search}%`) : undefined
-          )
-        )
+        .where(where)
         .orderBy(desc(meetings.createdAt), desc(meetings.id))
         .limit(pageSize)
         .offset((page - 1) * pageSize);
-
       const [totalEntriesCount] = await db
         .select({ count: count() })
         .from(meetings)
-        .where(
-          and(
-            eq(meetings.userId, ctx.auth.user.id),
-            search ? ilike(meetings.name, `%${search}%`) : undefined
-          )
-        );
-
-      const totalPages = Math.ceil(totalEntriesCount.count / pageSize);
-
+        .where(where);
       return {
         items: data,
         totalEntriesCount: totalEntriesCount.count,
-        totalPages,
+        totalPages: Math.ceil(totalEntriesCount.count / pageSize),
       };
     }),
-
   getOne: protectedProcedure
-    .input(
-      z.object({
-        id: z.string(),
-      })
-    )
-    /** Return a single meeting only for the signed-in user, or raise a not-found error when it is missing. */
+    .input(z.object({ id: z.string() }))
     .query(async ({ ctx, input }) => {
       const [existingMeeting] = await db
-        .select({
-          ...getTableColumns(meetings),
-        })
+        .select({ ...getTableColumns(meetings) })
         .from(meetings)
         .where(
           and(eq(meetings.id, input.id), eq(meetings.userId, ctx.auth.user.id))
         );
-
       if (!existingMeeting) {
         throw new TRPCError({
           code: "NOT_FOUND",
           message: "Meeting not found",
         });
       }
-
       return existingMeeting;
     }),
 });
