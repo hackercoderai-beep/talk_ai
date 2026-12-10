@@ -2,7 +2,7 @@
 
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useCallback } from "react";
+import { type FormEvent, useCallback, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -12,12 +12,13 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  Combobox,
+  ComboboxContent,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+  createComboboxItems,
+} from "@/components/ui/combobox";
 import { handleTRPCError } from "@/lib/utils";
 import { meetingsInsertSchema } from "@/modules/meetings/schemas";
 import { useTRPC } from "@/trpc/client";
@@ -38,6 +39,15 @@ export function MeetingForm({ onCancel, onSuccess }: Props) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const agentsQuery = useQuery(trpc.agents.getMany.queryOptions({}));
+  const [agentInputValue, setAgentInputValue] = useState("");
+  const agentItems = useMemo(
+    () =>
+      createComboboxItems(agentsQuery.data?.items ?? [], {
+        getValue: (agent) => agent.id,
+        getLabel: (agent) => agent.name,
+      }),
+    [agentsQuery.data?.items]
+  );
   const createMeeting = useMutation(
     trpc.meetings.create.mutationOptions({
       onSuccess: async () => {
@@ -109,27 +119,43 @@ export function MeetingForm({ onCancel, onSuccess }: Props) {
         {(field) => (
           <Field data-invalid={field.state.meta.errors.length > 0}>
             <FieldLabel htmlFor={field.name}>Agent</FieldLabel>
-            <Select
+            <Combobox
+              items={agentItems}
+              inputValue={agentInputValue}
+              value={field.state.value || null}
               // biome-ignore lint/performance/noJsxPropsBind: This adapts the select event to the field's value.
-              onValueChange={(value) => field.handleChange(value ?? "")}
-              value={field.state.value}
+                onValueChange={(value) => {
+                field.handleChange(value ?? "");
+                setAgentInputValue(
+                  agentsQuery.data?.items.find((agent) => agent.id === value)
+                    ?.name ?? ""
+                );
+              }}
+              onInputValueChange={(value, eventDetails) => {
+                if (!eventDetails.isItemPress) {
+                  setAgentInputValue(value);
+                }
+              }}
             >
-              <SelectTrigger
+              <ComboboxInput
                 aria-invalid={field.state.meta.errors.length > 0}
-                className="w-full"
                 id={field.name}
+                name={field.name}
                 onBlur={field.handleBlur}
-              >
-                <SelectValue placeholder="Select an agent" />
-              </SelectTrigger>
-              <SelectContent>
-                {agentsQuery.data?.items.map((agent) => (
-                  <SelectItem key={agent.id} value={agent.id}>
-                    {agent.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                placeholder="Select an agent"
+                showTrigger
+                className="w-full"
+              />
+              <ComboboxContent>
+                <ComboboxList>
+                  {(agent) => (
+                    <ComboboxItem key={agent.id} value={agent.id}>
+                      {agent.name}
+                    </ComboboxItem>
+                  )}
+                </ComboboxList>
+              </ComboboxContent>
+            </Combobox>
             <FieldDescription>
               Choose which agent will participate in this meeting.
             </FieldDescription>

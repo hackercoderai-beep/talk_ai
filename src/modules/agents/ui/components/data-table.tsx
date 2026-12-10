@@ -1,5 +1,3 @@
-"use client";
-
 import {
   type ColumnDef,
   type Row,
@@ -30,7 +28,7 @@ function DataTableRow<TData extends RowData>({
   const { original } = row;
   const handleClick = useCallback(
     () => onRowClick?.(original),
-    [onRowClick, original]
+    [onRowClick, original],
   );
 
   return (

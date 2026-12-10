@@ -12,7 +12,7 @@ type Props = {
 export function NewMeetingDialog(props: Props) {
   const handleClose = useCallback(
     () => props.onOpenChange(false),
-    [props.onOpenChange]
+    [props.onOpenChange],
   );
 
   return (

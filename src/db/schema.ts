@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
   index,
@@ -5,6 +6,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { nanoid } from "nanoid";
 
@@ -82,21 +84,30 @@ export const verification = pgTable(
   (table) => [index("verification_identifier_idx").on(table.identifier)]
 );
 
-export const agents = pgTable("agents", {
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  id: text("id")
-    .primaryKey()
-    .$default(() => nanoid()),
-  instructions: text("instructions").notNull(),
-  name: text("name").notNull(),
-  updatedAt: timestamp("update_at")
-    .notNull()
-    .defaultNow()
-    .$onUpdate(() => /* @__PURE__ */ new Date()),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-});
+export const agents = pgTable(
+  "agents",
+  {
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    id: text("id")
+      .primaryKey()
+      .$default(() => nanoid()),
+    instructions: text("instructions").notNull(),
+    name: text("name").notNull(),
+    updatedAt: timestamp("update_at")
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date()),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    uniqueIndex("agents_user_normalized_name_idx").on(
+      table.userId,
+      sql`lower(trim(${table.name}))`
+    ),
+  ]
+);
 
 export const meetingStatus = pgEnum("meeting_status", [
   "scheduled",
