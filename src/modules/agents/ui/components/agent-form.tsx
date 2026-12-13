@@ -57,7 +57,7 @@ export function AgentForm(props: Props) {
 
     if (initialValues?.id) {
       await queryClient.invalidateQueries(
-        trpc.agents.getOne.queryOptions({ id: initialValues.id })
+        trpc.agents.getOne.queryOptions({ id: initialValues.id }),
       );
     }
     props.onSuccess?.();
@@ -83,14 +83,14 @@ export function AgentForm(props: Props) {
     trpc.agents.create.mutationOptions({
       onError: handleError,
       onSuccess: handleSuccess,
-    })
+    }),
   );
 
   const updateAgent = useMutation(
     trpc.agents.update.mutationOptions({
       onError: handleError,
       onSuccess: handleSuccess,
-    })
+    }),
   );
 
   const form = useForm({
@@ -117,7 +117,7 @@ export function AgentForm(props: Props) {
       event.stopPropagation();
       await form.handleSubmit();
     },
-    [form]
+    [form],
   );
   const agentError = updateAgent.error ?? createAgent.error;
   const agentErrorMessage = agentError
@@ -188,10 +188,10 @@ export function AgentForm(props: Props) {
                               .map((error) =>
                                 typeof error === "string"
                                   ? error
-                                  : error?.message
+                                  : error?.message,
                               )
                               .filter((message): message is string =>
-                                Boolean(message)
+                                Boolean(message),
                               )
                               .join(", ")}
                           </FieldError>
@@ -228,10 +228,12 @@ export function AgentForm(props: Props) {
                         <FieldError role="alert">
                           {field.state.meta.errors
                             .map((error) =>
-                              typeof error === "string" ? error : error?.message
+                              typeof error === "string"
+                                ? error
+                                : error?.message,
                             )
                             .filter((message): message is string =>
-                              Boolean(message)
+                              Boolean(message),
                             )
                             .join(", ")}
                         </FieldError>
@@ -267,7 +269,7 @@ export function AgentForm(props: Props) {
                 ) : null}
                 <Button
                   className="gap-2"
-                  disabled={!canSubmit || isPending || isEdit}
+                  disabled={!canSubmit || isPending}
                   type="submit"
                 >
                   {isEdit ? (

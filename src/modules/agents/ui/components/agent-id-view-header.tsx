@@ -25,7 +25,7 @@ type Props = {
   onDelete?: () => void;
 };
 
-/** Render the breadcrumb header for a single agent without any dead action menu items. */
+/** Render the breadcrumb header for a single agent with edit/delete menu. */
 export function AgentIdViewHeader(props: Props) {
   const renderAgentsLink = useCallback(
     (linkProps: ComponentProps<"a">) => (

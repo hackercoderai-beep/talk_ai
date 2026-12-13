@@ -1,3 +1,5 @@
+/** biome-ignore-all lint/suspicious/noEmptyBlockStatements: I know what I'm doing */
+/** biome-ignore-all lint/performance/noJsxPropsBind: I know what I'm doing */
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
@@ -5,12 +7,16 @@ import {
   BookOpenCheckIcon,
   ChevronDownIcon,
   CreditCardIcon,
+  HammerIcon,
   LogOutIcon,
+  Trash2Icon,
+  UsersIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback } from "react";
 import { GeneratedAvatar } from "@/components/generated-avatar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Drawer,
@@ -29,6 +35,9 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -37,6 +46,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { authClient } from "@/lib/auth-client";
@@ -146,6 +156,16 @@ function DesktopUserMenu({
   onSignOut,
   onShowOnboarding,
 }: UserMenuProps) {
+  const { data, isPending } = authClient.useSession();
+
+  if (isPending) {
+    return <Spinner />;
+  }
+
+  if (data === null) {
+    return <Spinner />;
+  }
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -168,6 +188,7 @@ function DesktopUserMenu({
         <DesktopUserDetails email={email} name={name} />
         <DropdownMenuSeparator />
         <DesktopUserActions
+          email={data.user.email}
           onShowOnboarding={onShowOnboarding}
           onSignOut={onSignOut}
         />
@@ -180,11 +201,15 @@ function DesktopUserDetails({
   email,
   name,
 }: Pick<UserMenuProps, "email" | "name">) {
+  const isAdmin = email === "hacker.coder.ai@gmail.com";
   return (
     <DropdownMenuGroup>
       <DropdownMenuLabel>
-        <div className="flex flex-col">
-          <span className="font-medium">{name}</span>
+        <div className="flex flex-col gap-1">
+          <span className="flex items-center gap-2 font-medium">
+            {name}
+            {isAdmin && <Badge variant="destructive">Admin</Badge>}
+          </span>
           <span className="text-muted-foreground text-xs">{email}</span>
         </div>
       </DropdownMenuLabel>
@@ -195,7 +220,9 @@ function DesktopUserDetails({
 function DesktopUserActions({
   onShowOnboarding,
   onSignOut,
-}: Pick<UserMenuProps, "onShowOnboarding" | "onSignOut">) {
+  email,
+}: Pick<UserMenuProps, "onShowOnboarding" | "onSignOut" | "email">) {
+  const isAdmin = email === "hacker.coder.ai@gmail.com";
   return (
     <DropdownMenuGroup className="space-y-2">
       <DropdownMenuItem onClick={onShowOnboarding}>
@@ -206,6 +233,29 @@ function DesktopUserActions({
         <CreditCardIcon />
         Billing
       </DropdownMenuItem>
+      {isAdmin && (
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <HammerIcon className="mr-2" />
+              Developer Tools
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuItem onClick={() => {}}>
+                {" "}
+                <UsersIcon className="mr-2" />
+                Create multiple dummy agents
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => {}}>
+                {" "}
+                <Trash2Icon className="mr-2" />
+                Clear all agents
+              </DropdownMenuItem>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        </>
+      )}
       <DropdownMenuItem onClick={onSignOut} variant="destructive">
         <LogOutIcon />
         Sign out
@@ -237,6 +287,7 @@ function MobileUserMenu({
       <DrawerContent>
         <MobileUserDetails email={email} image={image} name={name} />
         <MobileUserActions
+          email={email}
           onShowOnboarding={onShowOnboarding}
           onSignOut={onSignOut}
         />
@@ -264,7 +315,9 @@ function MobileUserDetails({
 function MobileUserActions({
   onShowOnboarding,
   onSignOut,
-}: Pick<UserMenuProps, "onShowOnboarding" | "onSignOut">) {
+  email,
+}: Pick<UserMenuProps, "onShowOnboarding" | "onSignOut" | "email">) {
+  const isAdmin = email === "hacker.coder.ai@gmail.com";
   return (
     <>
       <div className="flex flex-col gap-2 p-4">
@@ -274,6 +327,24 @@ function MobileUserActions({
           onClick={onShowOnboarding}
         />
         <DrawerAction icon={<CreditCardIcon />} label="Billing" />
+        <DrawerAction icon={<span>📝</span>} label="Scratch list" />
+        {isAdmin && (
+          <>
+            <div className="mt-2 font-bold text-muted-foreground text-xs">
+              Developer Tools
+            </div>
+            <DrawerAction
+              icon={<span>👾</span>}
+              label="Create multiple dummy agents"
+              onClick={() => console.log("Create multiple dummy agents")}
+            />
+            <DrawerAction
+              icon={<span>🧹</span>}
+              label="Clear all agents"
+              onClick={() => console.log("Clear all agents")}
+            />
+          </>
+        )}
       </div>
       <DrawerFooter>
         <DrawerAction

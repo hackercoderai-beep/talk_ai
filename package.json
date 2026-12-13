@@ -64,6 +64,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
     "@tailwindcss/turbopack": "^4",
+    "@tanstack/oracles": "^0.0.7",
     "@types/bun": "^1.4.4",
     "@types/node": "^20",
     "@types/react": "^19",

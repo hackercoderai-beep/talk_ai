@@ -6,7 +6,8 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
+import { EditAgentDialog } from "@/modules/agents/ui/components/edit-agent-dialog";
 import { GeneratedAvatar } from "@/components/generated-avatar";
 import { toast } from "@/components/ui/toast";
 import { useConfirm } from "@/hooks/use-confirm";
@@ -33,8 +34,8 @@ export function AgentDetailQueryView(props: Props) {
       {
         gcTime: AGENT_DETAIL_GC_TIME,
         staleTime: AGENT_DETAIL_STALE_TIME,
-      }
-    )
+      },
+    ),
   );
 
   const removeAgent = useMutation(
@@ -51,12 +52,12 @@ export function AgentDetailQueryView(props: Props) {
       },
       onSuccess: async () => {
         await queryClient.invalidateQueries(
-          trpc.agents.getMany.queryOptions({})
+          trpc.agents.getMany.queryOptions({}),
         );
         // TODO: Invalidate free tier usage
         router.replace("/dashboard/agents");
       },
-    })
+    }),
   );
 
   const [RemoveConfirmationDialog, confirmRemoveAgent] = useConfirm({
@@ -74,14 +75,22 @@ export function AgentDetailQueryView(props: Props) {
     await removeAgent.mutateAsync({ id: props.agentId });
   }, [confirmRemoveAgent, props.agentId, removeAgent]);
 
+  const [editOpen, setEditOpen] = useState(false);
+
   return (
     <>
       {RemoveConfirmationDialog}
+      <EditAgentDialog
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        initialValues={agent}
+      />
       <div className="flex flex-1 flex-col gap-y-4 px-4 py-4 md:px-8">
         <AgentIdViewHeader
           agentId={props.agentId}
           agentName={agent.name}
           onDelete={handleRemoveAgent}
+          onEdit={() => setEditOpen(true)}
         />
         <div className="rounded-lg border bg-background">
           <div className="col-span-5 flex flex-col gap-y-5 px-4 py-5">
