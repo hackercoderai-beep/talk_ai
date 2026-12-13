@@ -1,5 +1,3 @@
-/** biome-ignore-all lint/suspicious/noEmptyBlockStatements: I know what I'm doing */
-/** biome-ignore-all lint/performance/noJsxPropsBind: I know what I'm doing */
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";

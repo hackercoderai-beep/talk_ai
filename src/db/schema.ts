@@ -43,6 +43,36 @@ export const session = pgTable(
   (table) => [index("session_userId_idx").on(table.userId)]
 );
 
+export const sessionActivity = pgTable(
+  "session_activity",
+  {
+    browser: text("browser"),
+    capturedAt: timestamp("captured_at").defaultNow().notNull(),
+    city: text("city"),
+    country: text("country"),
+    deviceType: text("device_type"),
+    ipAddress: text("ip_address"),
+    lastSeenAt: timestamp("last_seen_at").defaultNow().notNull(),
+    referrerDomain: text("referrer_domain"),
+    region: text("region"),
+    sessionId: text("session_id").primaryKey(),
+    timezone: text("timezone"),
+    trigger: text("trigger")
+      .$type<"sign_in" | "sign_up" | "oauth_callback" | "capture_route">()
+      .notNull(),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    index("session_activity_user_last_seen_idx").on(
+      table.userId,
+      table.lastSeenAt
+    ),
+  ]
+);
+
 export const account = pgTable(
   "accounts",
   {
